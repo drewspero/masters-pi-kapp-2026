@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masters 2026 Bracket Scoring Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #0d4d0d 0%, #1a6b1a 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #0d5d0d 0%, #1a8b1a 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            background: #f5f5f5;
+            border: none;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab:hover {
+            background: #e8e8e8;
+        }
+        
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #0d5d0d;
+            color: #0d5d0d;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .control-group label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .control-group input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+        
+        .btn-fetch {
+            padding: 10px 20px;
+            background: #0d5d0d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-fetch:hover {
+            background: #1a8b1a;
+        }
+        
+        .btn-fetch:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+        
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .status-message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .status-message.info {
+            background: #e7f3ff;
+            color: #0066cc;
+            border-left: 4px solid #0066cc;
+        }
+        
+        .status-message.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-left: 4px solid #2e7d32;
+        }
+        
+        .status-message.error {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #c62828;
+        }
+        
+        .layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .golfer-selection {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+        
+        .golfer-selection h3 {
+            margin-bottom: 15px;
+            color: #0d5d0d;
+        }
+        
+        .bracket-note {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #856404;
+        }
+        
+        .golfer-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px;
+            background: white;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+        
+        .golfer-card.selected {
+            border-color: #0d5d0d;
+            background: #f0f8f0;
+        }
+        
+        .golfer-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .golfer-number {
+            width: 28px;
+            height: 28px;
+            background: #0d5d0d;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85em;
+            flex-shrink: 0;
+        }
+        
+        .golfer-card:not(.selected) .golfer-number {
+            background: #ccc;
+        }
+        
+        .golfer-select {
+            flex: 1;
+        }
+        
+        .golfer-select select {
+            width: 100%;
+            padding: 6px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95em;
+        }
+        
+        .group-label {
+            font-size: 0.75em;
+            color: #666;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        
+        .golfer-info {
+            margin-top: 8px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .golfer-score {
+            margin-top: 8px;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 700;
+            color: #0d5d0d;
+        }
+        
+        .total-score {
+            background: linear-gradient(135deg, #0d5d0d 0%, #1a8b1a 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .total-score h2 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        
+        .total-score .score {
+            font-size: 3em;
+            font-weight: 700;
+        }
+        
+        .total-score .valid-count {
+            font-size: 1em;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+        
+        .leaderboard {
+            background: white;
+        }
+        
+        .leaderboard h3 {
+            margin-bottom: 20px;
+            color: #0d5d0d;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .leaderboard-table thead {
+            background: #f5f5f5;
+            position: sticky;
+            top: 0;
+        }
+        
+        .leaderboard-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .leaderboard-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .leaderboard-table tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .leaderboard-table tr.selected-golfer {
+            background: #f0f8f0;
+            border-left: 4px solid #0d5d0d;
+        }
+        
+        .leaderboard-table tr.leader {
+            background: #fff9e6;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .position {
+            font-weight: 700;
+            color: #0d5d0d;
+        }
+        
+        .player-name {
+            font-weight: 600;
+        }
+        
+        .score-to-par {
+            font-weight: 700;
+        }
+        
+        .score-to-par.under {
+            color: #d32f2f;
+        }
+        
+        .score-to-par.over {
+            color: #388e3c;
+        }
+        
+        .score-to-par.even {
+            color: #333;
+        }
+        
+        .cut-status {
+            color: #999;
+            font-style: italic;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #0d5d0d;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #1a8b1a;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .rules {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+            border-left: 4px solid #0d5d0d;
+        }
+        
+        .rules h3 {
+            color: #0d5d0d;
+            margin-bottom: 10px;
+        }
+        
+        .rules ul {
+            padding-left: 20px;
+            line-height: 1.8;
+        }
+        
+        /* Leaderboard Tab Styles */
+        .entries-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .entry-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.2s;
+        }
+        
+        .entry-card:hover {
+            border-color: #0d5d0d;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .entry-card.current-leader {
+            border-color: #ffc107;
+            background: #fff9e6;
+        }
+        
+        .entry-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .entry-name {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #0d5d0d;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .entry-score {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #0d5d0d;
+        }
+        
+        .entry-picks {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .entry-pick {
+            font-size: 0.9em;
+            padding: 8px;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+        
+        .entry-pick strong {
+            color: #0d5d0d;
+        }
+        
+        .entry-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .trophy {
+            font-size: 1.3em;
+        }
+        
+        .no-entries {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .no-entries-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .rank-badge {
+            background: #0d5d0d;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 700;
+        }
+        
+        .rank-badge.first {
+            background: #ffc107;
+            color: #000;
+        }
+        
+        .rank-badge.second {
+            background: #c0c0c0;
+            color: #000;
+        }
+        
+        .rank-badge.third {
+            background: #cd7f32;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏌️ Masters 2026 Bracket Scoring Tracker</h1>
+            <p>Pick one golfer from each bracket • Auto-fetch live leaderboard</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('entry')">📝 My Entry</button>
+            <button class="tab" onclick="switchTab('standings')">🏆 Leaderboard</button>
+        </div>
+        
+        <!-- Entry Tab -->
+        <div id="entryTab" class="tab-content active">
+            <div class="content">
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="entryName">Entry Name:</label>
+                        <input type="text" id="entryName" placeholder="Your name">
+                    </div>
+                    <div class="control-group">
+                        <label for="cutLine">Cut Line:</label>
+                        <input type="number" id="cutLine" value="61" min="0" style="width: 80px;">
+                    </div>
+                    <button id="fetchBtn" class="btn-fetch" onclick="fetchLeaderboard()">
+                        <span id="fetchBtnText">🔄 Fetch Live Leaderboard</span>
+                    </button>
+                    <div class="control-group">
+                        <label>Last Updated:</label>
+                        <span id="lastUpdated">Never</span>
+                    </div>
+                </div>
+                
+                <div id="statusMessage"></div>
+                
+                <div class="layout">
+                    <div class="golfer-selection">
+                        <h3>Your 8 Picks</h3>
+                        <div class="bracket-note">
+                            📋 <strong>Bracket Rules:</strong> Each pick must come from its corresponding group
+                        </div>
+                        <div id="golferCards"></div>
+                        
+                        <div class="total-score">
+                            <h2>Total Score</h2>
+                            <div class="score" id="totalScore">0</div>
+                            <div class="valid-count" id="validCount">Select 8 golfers</div>
+                        </div>
+                    </div>
+                    
+                    <div class="leaderboard">
+                        <h3>Live Masters Leaderboard</h3>
+                        <div style="overflow-x: auto;">
+                            <table class="leaderboard-table">
+                                <thead>
+                                    <tr>
+                                        <th>Pos</th>
+                                        <th>Player</th>
+                                        <th>Score</th>
+                                        <th>Thru</th>
+                                        <th>R1</th>
+                                        <th>R2</th>
+                                        <th>R3</th>
+                                        <th>R4</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leaderboardBody">
+                                    <tr>
+                                        <td colspan="9" style="text-align: center; padding: 40px; color: #999;">
+                                            Click "Fetch Live Leaderboard" to load data
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn-primary" onclick="saveCurrentEntry()">💾 Save My Entry</button>
+                    <button class="btn-secondary" onclick="loadEntry()">📂 Load Entry</button>
+                    <button class="btn-secondary" onclick="resetEntry()">🔄 Reset</button>
+                    <button class="btn-secondary" onclick="exportToText()">📄 Export Results</button>
+                </div>
+                
+                <div class="rules">
+                    <h3>Bracket & Scoring Rules</h3>
+                    <ul>
+                        <li><strong>Bracket Selection:</strong> Pick 1 must be from Group 1 (top tier), Pick 2 from Group 2, etc.</li>
+                        <li><strong>Live Updates:</strong> Click "Fetch Live Leaderboard" to get real-time positions</li>
+                        <li><strong>Scoring:</strong> Each golfer's position = their points (1st = 1pt, 5th = 5pts, etc.)</li>
+                        <li><strong>Missed Cut:</strong> Golfers who miss cut/WD/DQ = (cut line + 2) points</li>
+                        <li><strong>Lowest Total Score Wins!</strong></li>
+                        <li><strong>Save & Track:</strong> Save your entry to add it to the Leaderboard tab</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Standings/Leaderboard Tab -->
+        <div id="standingsTab" class="tab-content">
+            <div class="content">
+                <div class="bracket-note" style="margin-bottom: 20px;">
+                    🔒 <strong>Password Protected:</strong> Password is <code>ODH</code> (share only with pool participants)
+                </div>
+                <div class="entries-header">
+                    <h3>📊 All Entries Leaderboard</h3>
+                    <button class="btn-secondary" onclick="refreshStandings()">🔄 Refresh Scores</button>
+                </div>
+                
+                <div id="entriesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const brackets = {
+            1: ["Scottie Scheffler", "Jon Rahm", "Bryson DeChambeau", "Rory McIlroy", "Ludvig Åberg", "Xander Schauffele", "Matt Fitzpatrick", "Cameron Young", "Tommy Fleetwood"],
+            2: ["Collin Morikawa", "Justin Rose", "Robert MacIntyre", "Patrick Reed", "Hideki Matsuyama", "Min Woo Lee", "Chris Gotterup", "Jordan Spieth", "Brooks Koepka", "Si Woo Kim", "Shane Lowry", "Russell Henley", "Viktor Hovland"],
+            3: ["Akshay Bhatia", "Patrick Cantlay", "Jacob Bridgeman", "Nicolai Højgaard", "Jake Knapp", "Adam Scott", "Sepp Straka", "Tyrrell Hatton", "J.J. Spaun", "Justin Thomas"],
+            4: ["Corey Conners", "Marco Penge", "Sungjae Im", "Sam Burns", "Harris English", "Cameron Smith", "Jason Day", "Maverick McNealy", "Gary Woodland", "Brian Harman", "Max Homa"],
+            5: ["Daniel Berger", "Rasmus Højgaard", "Ben Griffin", "Kurt Kitayama", "Aaron Rai", "Ryan Fox", "Casey Jarvis", "Keegan Bradley", "Dustin Johnson", "Alex Noren", "Harry Hall", "Ryan Gerard"],
+            6: ["Sam Stevens", "Nick Taylor", "Michael Kim", "Wyndham Clark", "Max Greyserman", "Sami Valimaki", "Sergio García", "Haotong Li", "Nico Echavarria", "Carlos Ortiz", "Aldrich Potgieter"],
+            7: ["Rasmus Neergaard-Petersen", "Andrew Novak", "Tom McKibbin", "Michael Brennan", "Kristoffer Reitan", "John Keefer", "Matt McCarty", "Davis Riley", "Bubba Watson", "Charl Schwartzel", "Zach Johnson"],
+            8: ["Angel Cabrera", "Mason Howell", "Fifa Laopakdee", "Ethan Fang", "Brian Campbell", "Vijay Singh", "José María Olazábal", "Brandon Holtz", "Naoyuki Kataoka", "Danny Willett", "Jackson Herrington", "Fred Couples", "Mateo Pulcini", "Mike Weir"]
+        };
+        
+        let selections = Array(8).fill(null).map(() => ({
+            golfer: '',
+            position: null,
+            score: null,
+            missedCut: false
+        }));
+        
+        let leaderboardData = [];
+        let isFetching = false;
+        
+        // PRE-LOADED ENTRIES FROM EXCEL FILE - ALL ENTRIES INCLUDING INCOMPLETE
+        let savedEntries = [
+          {
+            "name": "Noah Kang",
+            "picks": [
+              {"golfer": "Jon Rahm", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Patrick Reed", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Akshay Bhatia", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Cameron Smith", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Ben Griffin", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Nick Taylor", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Bubba Watson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Danny Willett", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Ryan Cahaly",
+            "picks": [
+              {"golfer": "Xander Schauffele", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Rose", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Tyrrell Hatton", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Maverick McNealy", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Ben Griffin", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Michael Kim", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Zach Johnson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Danny Willett", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Shiv Mehra",
+            "picks": [
+              {"golfer": "Ludvig Åberg", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Chris Gotterup", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Jacob Bridgeman", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Max Homa", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Ben Griffin", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Nico Echavarria", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Davis Riley", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Vijay Singh", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Trevor Renfro",
+            "picks": [
+              {"golfer": "Ludvig Åberg", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Rose", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Akshay Bhatia", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Gary Woodland", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Keegan Bradley", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Sergio García", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Zach Johnson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "José María Olazábal", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Wil Beyer",
+            "picks": [
+              {"golfer": "Scottie Scheffler", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Rose", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Akshay Bhatia", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Corey Conners", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Højgaard", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Michael Kim", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Matt McCarty", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Mason Howell", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Will Alp",
+            "picks": [
+              {"golfer": "Jon Rahm", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Robert MacIntyre", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Akshay Bhatia", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Corey Conners", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Daniel Berger", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Michael Kim", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Tom McKibbin", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Vijay Singh", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Drew Spero",
+            "picks": [
+              {"golfer": "Bryson DeChambeau", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Patrick Reed", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Adam Scott", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Jason Day", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Højgaard", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Wyndham Clark", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Neergaard-Petersen", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Mason Howell", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Andrew Barry",
+            "picks": [
+              {"golfer": "Bryson DeChambeau", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Patrick Reed", "position": null, "score": null, "missedCut": false},
+              {"golfer": "J.J. Spaun", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Sungjae Im", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Kurt Kitayama", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Nick Taylor", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Matt McCarty", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Mason Howell", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Drew Wagner",
+            "picks": [
+              {"golfer": "Rory McIlroy", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Brooks Koepka", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Akshay Bhatia", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Maverick McNealy", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Alex Noren", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Haotong Li", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Michael Brennan", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Brian Campbell", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Luca Blake",
+            "picks": [
+              {"golfer": "Ludvig Åberg", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Collin Morikawa", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Adam Scott", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Corey Conners", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Højgaard", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Wyndham Clark", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Andrew Novak", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Danny Willett", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Pj Gelb",
+            "picks": [
+              {"golfer": "Bryson DeChambeau", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Patrick Reed", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Jake Knapp", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Max Homa", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Ben Griffin", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Aldrich Potgieter", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Bubba Watson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Fred Couples", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Robby Shamah",
+            "picks": [
+              {"golfer": "Xander Schauffele", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Chris Gotterup", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Jacob Bridgeman", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Corey Conners", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Daniel Berger", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Max Greyserman", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Matt McCarty", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Mason Howell", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Sean Lealle",
+            "picks": [
+              {"golfer": "Jon Rahm", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Robert MacIntyre", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Sepp Straka", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Sam Burns", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Højgaard", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Wyndham Clark", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Neergaard-Petersen", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Vijay Singh", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Antonio Viscoso",
+            "picks": [
+              {"golfer": "Xander Schauffele", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Collin Morikawa", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Patrick Cantlay", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Max Homa", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Daniel Berger", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Carlos Ortiz", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Tom McKibbin", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Brian Campbell", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Charlie Song",
+            "picks": [
+              {"golfer": "Rory McIlroy", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Collin Morikawa", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Sepp Straka", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Corey Conners", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Keegan Bradley", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Wyndham Clark", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Bubba Watson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Danny Willett", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Finn Briscoe",
+            "picks": [
+              {"golfer": "Ludvig Åberg", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Hideki Matsuyama", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Akshay Bhatia", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Jason Day", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Højgaard", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Aldrich Potgieter", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Davis Riley", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Danny Willett", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Justin Mai",
+            "picks": [
+              {"golfer": "Bryson DeChambeau", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Patrick Reed", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Thomas", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Sam Burns", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Daniel Berger", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Wyndham Clark", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Andrew Novak", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Fred Couples", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Jake Setanni",
+            "picks": [
+              {"golfer": "Bryson DeChambeau", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Rose", "position": null, "score": null, "missedCut": false},
+              {"golfer": "J.J. Spaun", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Cameron Smith", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Dustin Johnson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Wyndham Clark", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Andrew Novak", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Brandon Holtz", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Levi Brekke",
+            "picks": [
+              {"golfer": "Xander Schauffele", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Rose", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Thomas", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Corey Conners", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Rasmus Højgaard", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Haotong Li", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Zach Johnson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Ethan Fang", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          },
+          {
+            "name": "Alex Carden",
+            "picks": [
+              {"golfer": "Scottie Scheffler", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Justin Rose", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Adam Scott", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Harris English", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Keegan Bradley", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Sergio García", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Zach Johnson", "position": null, "score": null, "missedCut": false},
+              {"golfer": "Danny Willett", "position": null, "score": null, "missedCut": false}
+            ],
+            "cutLine": 61,
+            "savedAt": "2026-04-08T12:00:00Z"
+          }
+        ];
+        
+        // Initialize - entries are pre-loaded from Excel
+        initializeCards();
+        
+        // Password for leaderboard access
+        const LEADERBOARD_PASSWORD = 'ODH';
+        let leaderboardUnlocked = false;
+        
+        // Password for edit/delete access (hashed)
+        const EDIT_PASSWORD_HASH = '1403730359';
+        let editUnlocked = false;
+        
+        function hashPassword(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return hash.toString();
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'entry') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('entryTab').classList.add('active');
+            } else {
+                // Check password for leaderboard
+                if (!leaderboardUnlocked) {
+                    const password = prompt('Enter password to view leaderboard:');
+                    
+                    // User clicked cancel
+                    if (password === null) {
+                        document.querySelector('.tab:nth-child(1)').classList.add('active');
+                        document.getElementById('entryTab').classList.add('active');
+                        return;
+                    }
+                    
+                    // Check password (case-insensitive, trimmed)
+                    if (password.trim().toLowerCase() !== LEADERBOARD_PASSWORD.toLowerCase()) {
+                        alert('Incorrect password!');
+                        // Stay on current tab
+                        document.querySelector('.tab:nth-child(1)').classList.add('active');
+                        document.getElementById('entryTab').classList.add('active');
+                        return;
+                    }
+                    leaderboardUnlocked = true;
+                }
+                
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('standingsTab').classList.add('active');
+                displayStandings();
+            }
+        }
+        
+        function initializeCards() {
+            const container = document.getElementById('golferCards');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 8; i++) {
+                const card = createGolferCard(i);
+                container.appendChild(card);
+            }
+        }
+        
+        function createGolferCard(index) {
+            const card = document.createElement('div');
+            card.className = 'golfer-card';
+            card.id = `card-${index}`;
+            
+            const groupNum = index + 1;
+            const selection = selections[index];
+            if (selection.golfer) {
+                card.classList.add('selected');
+            }
+            
+            let infoHtml = '';
+            if (selection.golfer && leaderboardData.length > 0) {
+                const golferData = leaderboardData.find(g => normalizeGolferName(g.name) === normalizeGolferName(selection.golfer));
+                if (golferData) {
+                    infoHtml = `
+                        <div class="golfer-info">
+                            Position: ${golferData.position} | Score: ${golferData.toPar}
+                        </div>
+                    `;
+                }
+            }
+            
+            const scoreValue = calculateScore(index);
+            
+            card.innerHTML = `
+                <div class="golfer-header">
+                    <div class="golfer-number">${groupNum}</div>
+                    <div class="golfer-select">
+                        <select id="golfer-${index}" onchange="updateGolfer(${index})">
+                            <option value="">Select from Group ${groupNum}...</option>
+                            ${brackets[groupNum].map(g => `<option value="${g}" ${selection.golfer === g ? 'selected' : ''}>${g}</option>`).join('')}
+                        </select>
+                        <div class="group-label">Group ${groupNum} (${brackets[groupNum].length} golfers)</div>
+                    </div>
+                </div>
+                ${infoHtml}
+                ${scoreValue !== '' ? `<div class="golfer-score">Score: ${scoreValue} pts</div>` : ''}
+            `;
+            
+            return card;
+        }
+        
+        function normalizeGolferName(name) {
+            return name.toLowerCase().replace(/[åø]/g, a => ({å: 'a', ø: 'o'}[a] || a)).trim();
+        }
+        
+        async function fetchLeaderboard() {
+            if (isFetching) return;
+            
+            isFetching = true;
+            const btn = document.getElementById('fetchBtn');
+            const btnText = document.getElementById('fetchBtnText');
+            btn.disabled = true;
+            btnText.innerHTML = '<div class="spinner"></div> Fetching...';
+            
+            showStatus('Fetching live Masters leaderboard...', 'info');
+            
+            try {
+                const response = await fetch('https://site.api.espn.com/apis/site/v2/sports/golf/pga/scoreboard');
+                const data = await response.json();
+                
+                const masters = data.events?.find(e => 
+                    e.name?.toLowerCase().includes('masters') || 
+                    e.shortName?.toLowerCase().includes('masters')
+                );
+                
+                if (!masters) {
+                    throw new Error('Masters tournament not found. The tournament may not have started yet.');
+                }
+                
+                const competitors = masters.competitions[0].competitors;
+                
+                leaderboardData = competitors.map((comp, idx) => {
+                    const athlete = comp.athlete;
+                    let position = comp.status?.position?.toString() || (idx + 1).toString();
+                    
+                    const currentScore = comp.score;
+                    const isFirstPlayer = idx === 0;
+                    
+                    if (!isFirstPlayer && currentScore !== undefined) {
+                        let tiedCount = 0;
+                        for (let i = 0; i < idx; i++) {
+                            if (competitors[i].score === currentScore) {
+                                tiedCount++;
+                            }
+                        }
+                        
+                        if (tiedCount > 0) {
+                            for (let i = 0; i < idx; i++) {
+                                if (competitors[i].score === currentScore) {
+                                    position = 'T' + (i + 1).toString();
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    
+                    if (idx < competitors.length - 1) {
+                        const nextScore = competitors[idx + 1]?.score;
+                        if (currentScore === nextScore && !position.startsWith('T')) {
+                            position = 'T' + position;
+                        }
+                    }
+                    
+                    return {
+                        position: position,
+                        name: athlete.displayName,
+                        toPar: comp.score || 'E',
+                        thru: comp.status?.thru || '-',
+                        rounds: comp.linescores?.map(l => l.value) || [],
+                        total: comp.score || '-',
+                        missedCut: comp.status?.type?.name === 'STATUS_CUT'
+                    };
+                });
+                
+                updateLeaderboardDisplay();
+                updateAllCards();
+                updateTotalScore();
+                
+                document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+                showStatus(`Loaded ${leaderboardData.length} golfers from live leaderboard`, 'success');
+                
+            } catch (error) {
+                console.error('Fetch error:', error);
+                showStatus(`Error: ${error.message}. Using sample data.`, 'error');
+                useSampleData();
+            }
+            
+            isFetching = false;
+            btn.disabled = false;
+            btnText.textContent = '🔄 Refresh Leaderboard';
+        }
+        
+        function useSampleData() {
+            const allGolfers = Object.values(brackets).flat();
+            const allEven = true;
+            
+            if (allEven) {
+                leaderboardData = allGolfers.map((name) => ({
+                    position: 'T1',
+                    name: name,
+                    toPar: 'E',
+                    thru: '-',
+                    rounds: [],
+                    total: '-',
+                    missedCut: false
+                }));
+            } else {
+                leaderboardData = allGolfers.slice(0, 50).map((name, idx) => {
+                    let position;
+                    let toPar;
+                    
+                    if (idx === 0) {
+                        position = '1';
+                        toPar = '-12';
+                    } else if (idx >= 1 && idx <= 2) {
+                        position = 'T2';
+                        toPar = '-10';
+                    } else if (idx >= 3 && idx <= 5) {
+                        position = 'T4';
+                        toPar = '-8';
+                    } else if (idx >= 6 && idx <= 8) {
+                        position = 'T7';
+                        toPar = '-6';
+                    } else if (idx >= 9 && idx <= 11) {
+                        position = 'T10';
+                        toPar = 'E';
+                    } else {
+                        position = (idx + 1).toString();
+                        toPar = `+${idx - 11}`;
+                    }
+                    
+                    return {
+                        position: position,
+                        name: name,
+                        toPar: toPar,
+                        thru: 'F',
+                        rounds: [70, 68, 69, 71],
+                        total: 278 + idx,
+                        missedCut: false
+                    };
+                });
+            }
+            
+            updateLeaderboardDisplay();
+            updateAllCards();
+            updateTotalScore();
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString() + ' (Sample Data)';
+        }
+        
+        function updateLeaderboardDisplay() {
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = '';
+            
+            leaderboardData.forEach(golfer => {
+                const row = document.createElement('tr');
+                const isSelected = selections.some(s => normalizeGolferName(s.golfer) === normalizeGolferName(golfer.name));
+                if (isSelected) row.classList.add('selected-golfer');
+                
+                const parClass = golfer.toPar.includes('-') ? 'under' : golfer.toPar.includes('+') ? 'over' : 'even';
+                
+                row.innerHTML = `
+                    <td class="position">${golfer.position}</td>
+                    <td class="player-name">${golfer.name}</td>
+                    <td class="score-to-par ${parClass}">${golfer.toPar}</td>
+                    <td>${golfer.thru}</td>
+                    <td>${golfer.rounds[0] || '-'}</td>
+                    <td>${golfer.rounds[1] || '-'}</td>
+                    <td>${golfer.rounds[2] || '-'}</td>
+                    <td>${golfer.rounds[3] || '-'}</td>
+                    <td>${golfer.total}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function updateGolfer(index) {
+            const select = document.getElementById(`golfer-${index}`);
+            selections[index].golfer = select.value;
+            
+            if (select.value && leaderboardData.length > 0) {
+                const golferData = leaderboardData.find(g => normalizeGolferName(g.name) === normalizeGolferName(select.value));
+                if (golferData) {
+                    selections[index].position = parseInt(golferData.position.replace('T', ''));
+                    selections[index].missedCut = golferData.missedCut;
+                }
+            }
+            
+            updateAllCards();
+            updateTotalScore();
+            updateLeaderboardDisplay();
+        }
+        
+        function updateAllCards() {
+            for (let i = 0; i < 8; i++) {
+                const container = document.getElementById('golferCards');
+                const oldCard = document.getElementById(`card-${i}`);
+                const newCard = createGolferCard(i);
+                container.replaceChild(newCard, oldCard);
+            }
+        }
+        
+        function calculateScore(index) {
+            const selection = selections[index];
+            if (!selection.golfer) return '';
+            
+            if (leaderboardData.length > 0) {
+                const golferData = leaderboardData.find(g => normalizeGolferName(g.name) === normalizeGolferName(selection.golfer));
+                if (golferData) {
+                    if (golferData.missedCut) {
+                        const cutLine = parseInt(document.getElementById('cutLine').value) || 61;
+                        return cutLine + 2;
+                    }
+                    const positionStr = golferData.position.toString();
+                    const numericPosition = parseInt(positionStr.replace('T', ''));
+                    return numericPosition;
+                }
+            }
+            
+            return '';
+        }
+        
+        function calculateTotalScore(picks) {
+            let total = 0;
+            let validCount = 0;
+            
+            for (let i = 0; i < 8; i++) {
+                const pick = picks[i];
+                if (!pick || !pick.golfer) continue;
+                
+                const golferData = leaderboardData.find(g => normalizeGolferName(g.name) === normalizeGolferName(pick.golfer));
+                if (golferData) {
+                    let score;
+                    if (golferData.missedCut) {
+                        const cutLine = parseInt(document.getElementById('cutLine').value) || 61;
+                        score = cutLine + 2;
+                    } else {
+                        const positionStr = golferData.position.toString();
+                        score = parseInt(positionStr.replace('T', ''));
+                    }
+                    total += score;
+                    validCount++;
+                }
+            }
+            
+            return validCount === 8 ? total : null;
+        }
+        
+        function updateTotalScore() {
+            let total = 0;
+            let validCount = 0;
+            
+            for (let i = 0; i < 8; i++) {
+                const score = calculateScore(i);
+                if (score !== '') {
+                    total += parseInt(score);
+                    validCount++;
+                }
+            }
+            
+            const selectedCount = selections.filter(s => s.golfer).length;
+            
+            document.getElementById('totalScore').textContent = validCount === 8 ? total : '-';
+            
+            if (selectedCount < 8) {
+                document.getElementById('validCount').textContent = `${selectedCount}/8 golfers selected`;
+            } else if (validCount < 8) {
+                document.getElementById('validCount').textContent = `${validCount}/8 scores available`;
+            } else {
+                document.getElementById('validCount').textContent = 'All scores entered! ✓';
+            }
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.className = `status-message ${type}`;
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+        
+        function saveCurrentEntry() {
+            const entryName = document.getElementById('entryName').value;
+            if (!entryName) {
+                alert('Please enter your name first!');
+                return;
+            }
+            
+            const selectedCount = selections.filter(s => s.golfer).length;
+            if (selectedCount < 8) {
+                if (!confirm(`You've only selected ${selectedCount}/8 golfers. Save anyway?`)) {
+                    return;
+                }
+            }
+            
+            const existingIndex = savedEntries.findIndex(e => e.name === entryName);
+            const entry = {
+                name: entryName,
+                picks: JSON.parse(JSON.stringify(selections)),
+                cutLine: parseInt(document.getElementById('cutLine').value) || 61,
+                savedAt: new Date().toISOString()
+            };
+            
+            if (existingIndex >= 0) {
+                savedEntries[existingIndex] = entry;
+                showStatus(`Updated entry for ${entryName}!`, 'success');
+            } else {
+                savedEntries.push(entry);
+                showStatus(`Saved new entry for ${entryName}!`, 'success');
+            }
+        }
+        
+        function loadEntryByName(entryName) {
+            // Check password for edit access
+            if (!editUnlocked) {
+                const password = prompt('Enter password to edit entries:');
+                
+                // User clicked cancel
+                if (password === null) {
+                    return;
+                }
+                
+                // Check password
+                if (hashPassword(password.trim()) !== EDIT_PASSWORD_HASH) {
+                    alert('Incorrect password!');
+                    return;
+                }
+                editUnlocked = true;
+            }
+            
+            const entry = savedEntries.find(e => e.name === entryName);
+            if (entry) {
+                document.getElementById('entryName').value = entry.name;
+                document.getElementById('cutLine').value = entry.cutLine || 61;
+                selections = JSON.parse(JSON.stringify(entry.picks));
+                updateAllCards();
+                updateTotalScore();
+                switchTab('entry');
+                showStatus(`Loaded entry for ${entry.name}!`, 'success');
+            }
+        }
+        
+        function deleteEntry(entryName) {
+            // Check password for delete access
+            if (!editUnlocked) {
+                const password = prompt('Enter password to delete entries:');
+                
+                // User clicked cancel
+                if (password === null) {
+                    return;
+                }
+                
+                // Check password
+                if (hashPassword(password.trim()) !== EDIT_PASSWORD_HASH) {
+                    alert('Incorrect password!');
+                    return;
+                }
+                editUnlocked = true;
+            }
+            
+            if (confirm(`Delete entry for ${entryName}?`)) {
+                savedEntries = savedEntries.filter(e => e.name !== entryName);
+                displayStandings();
+                showStatus(`Deleted entry for ${entryName}`, 'success');
+            }
+        }
+        
+        function displayStandings() {
+            const container = document.getElementById('entriesList');
+            
+            if (savedEntries.length === 0) {
+                container.innerHTML = `
+                    <div class="no-entries">
+                        <div class="no-entries-icon">🏌️</div>
+                        <h3>No entries yet!</h3>
+                        <p>Save your picks from the "My Entry" tab to see them here.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Calculate scores and sort - SHOW ALL ENTRIES
+            const entriesWithScores = savedEntries.map(entry => ({
+                ...entry,
+                totalScore: calculateTotalScore(entry.picks)
+            }));
+            
+            // Separate entries with and without scores
+            const scoredEntries = entriesWithScores.filter(e => e.totalScore !== null);
+            const unscoredEntries = entriesWithScores.filter(e => e.totalScore === null);
+            
+            // Sort scored entries by total (lowest first)
+            scoredEntries.sort((a, b) => a.totalScore - b.totalScore);
+            
+            container.innerHTML = '';
+            
+            // Display scored entries first
+            scoredEntries.forEach((entry, index) => {
+                const rank = index + 1;
+                const isLeader = rank === 1;
+                
+                let rankBadgeClass = 'rank-badge';
+                if (rank === 1) rankBadgeClass += ' first';
+                else if (rank === 2) rankBadgeClass += ' second';
+                else if (rank === 3) rankBadgeClass += ' third';
+                
+                const card = document.createElement('div');
+                card.className = 'entry-card' + (isLeader ? ' current-leader' : '');
+                
+                let picksHtml = '';
+                entry.picks.forEach((pick, i) => {
+                    if (pick.golfer) {
+                        const golferData = leaderboardData.find(g => normalizeGolferName(g.name) === normalizeGolferName(pick.golfer));
+                        const score = golferData ? (golferData.missedCut ? `${entry.cutLine + 2} (MC)` : golferData.position) : '-';
+                        picksHtml += `
+                            <div class="entry-pick">
+                                <strong>G${i+1}:</strong> ${pick.golfer} (${score})
+                            </div>
+                        `;
+                    }
+                });
+                
+                card.innerHTML = `
+                    <div class="entry-header-row">
+                        <div class="entry-name">
+                            <span class="${rankBadgeClass}">#${rank}</span>
+                            ${entry.name}
+                            ${isLeader ? '<span class="trophy">🏆</span>' : ''}
+                        </div>
+                        <div class="entry-score">${entry.totalScore} pts</div>
+                    </div>
+                    <div class="entry-picks">${picksHtml}</div>
+                    <div class="entry-actions">
+                        <button class="btn-secondary" onclick="loadEntryByName('${entry.name}')">📝 Edit</button>
+                        <button class="btn-danger" onclick="deleteEntry('${entry.name}')">🗑️ Delete</button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+            
+            // Display unscored entries at the bottom
+            unscoredEntries.forEach((entry) => {
+                const card = document.createElement('div');
+                card.className = 'entry-card';
+                
+                let picksHtml = '';
+                entry.picks.forEach((pick, i) => {
+                    if (pick.golfer) {
+                        picksHtml += `
+                            <div class="entry-pick">
+                                <strong>G${i+1}:</strong> ${pick.golfer} (-)
+                            </div>
+                        `;
+                    }
+                });
+                
+                card.innerHTML = `
+                    <div class="entry-header-row">
+                        <div class="entry-name">
+                            <span class="rank-badge">-</span>
+                            ${entry.name}
+                        </div>
+                        <div class="entry-score">Incomplete</div>
+                    </div>
+                    <div class="entry-picks">${picksHtml}</div>
+                    <div class="entry-actions">
+                        <button class="btn-secondary" onclick="loadEntryByName('${entry.name}')">📝 Edit</button>
+                        <button class="btn-danger" onclick="deleteEntry('${entry.name}')">🗑️ Delete</button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        function refreshStandings() {
+            displayStandings();
+            showStatus('Standings refreshed!', 'success');
+        }
+        
+        function loadEntry() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = e => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = event => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        document.getElementById('entryName').value = data.entryName || '';
+                        document.getElementById('cutLine').value = data.cutLine || 61;
+                        selections = data.selections || selections;
+                        if (data.leaderboardData) {
+                            leaderboardData = data.leaderboardData;
+                            updateLeaderboardDisplay();
+                        }
+                        updateAllCards();
+                        updateTotalScore();
+                        showStatus('Entry loaded successfully!', 'success');
+                    } catch (err) {
+                        showStatus('Error loading file: ' + err.message, 'error');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+        
+        function resetEntry() {
+            if (confirm('Are you sure you want to reset all selections?')) {
+                selections = Array(8).fill(null).map(() => ({
+                    golfer: '',
+                    position: null,
+                    score: null,
+                    missedCut: false
+                }));
+                document.getElementById('entryName').value = '';
+                updateAllCards();
+                updateTotalScore();
+                updateLeaderboardDisplay();
+            }
+        }
+        
+        function exportToText() {
+            const entryName = document.getElementById('entryName').value || 'My Entry';
+            const cutLine = parseInt(document.getElementById('cutLine').value) || 61;
+            
+            let text = `Masters 2026 - ${entryName}\n`;
+            text += `${'='.repeat(50)}\n\n`;
+            
+            let total = 0;
+            selections.forEach((sel, i) => {
+                if (sel.golfer) {
+                    const score = calculateScore(i);
+                    const groupNum = i + 1;
+                    const golferData = leaderboardData.find(g => normalizeGolferName(g.name) === normalizeGolferName(sel.golfer));
+                    const status = golferData?.missedCut ? ` (missed cut - ${cutLine}+2=${score})` : 
+                                  golferData ? ` (${golferData.position} - ${golferData.toPar})` : '';
+                    text += `Group ${groupNum}: ${sel.golfer} ${score}pts${status}\n`;
+                    if (score !== '') total += parseInt(score);
+                }
+            });
+            
+            text += `\nFinal Score: ${total} pts\n`;
+            text += `\nGenerated: ${new Date().toLocaleString()}\n`;
+            
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `masters-results-${entryName.replace(/\s+/g, '-')}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Initialize - entries are pre-loaded from Excel
+        initializeCards();
+        
+        // Auto-fetch on load if it's tournament week
+        const now = new Date();
+        if (now.getMonth() === 3 && now.getDate() >= 10 && now.getDate() <= 13) {
+            setTimeout(fetchLeaderboard, 1000);
+        }
+    </script>
+</body>
+</html>
